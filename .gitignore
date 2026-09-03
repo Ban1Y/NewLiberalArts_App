@@ -1,0 +1,8 @@
+# 排除 Trae IDE 的配置文件夹
+.trae/
+
+# 排除任务与文档文件
+tasks.md
+研发需求文档.txt
+
+unpackage/

@@ -1,0 +1,53 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "开启研学",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/test/test",
+			"style": {
+				"navigationBarTitleText": "学徒性格测试"
+			}
+		},
+		{
+			"path": "pages/workshop/workshop",
+			"style": {
+				"navigationBarTitleText": "达芬奇工坊 VR"
+			}
+		},
+		{
+			"path": "pages/door/door",
+			"style": {
+				"navigationBarTitleText": "命运暗门"
+			}
+		},
+		{
+			"path": "pages/review/review",
+			"style": {
+				"navigationBarTitleText": "历史复盘"
+			}
+		},
+		{
+			"path": "pages/summary/summary",
+			"style": {
+				"navigationBarTitleText": "研学成就卡"
+			}
+		}
+	],
+	"subPackages": [],
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "西方文明史研学",
+		"navigationBarBackgroundColor": "#0A0A0B",
+		"backgroundColor": "#0A0A0B"
+	},
+	"condition": {
+		"current": 0,
+		"list": []
+	},
+	"_commented_pages": []
+}
