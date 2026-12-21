@@ -1,0 +1,97 @@
+// 全局纸本风格基础类（由 App.vue 全局引入，不进入 scoped 作用域）
+
+.pa-page {
+  position: relative;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background-color: $pa-paper;
+  background-image: url('/static/images/paper-grain.png');
+  background-size: 128px 128px;
+  background-repeat: repeat;
+  color: $pa-ink;
+  font-family: $pa-font-ui;
+  font-size: $pa-fs-body;
+  line-height: 1.75;
+}
+
+.pa-eyebrow {
+  @include pa-eyebrow;
+}
+
+.pa-serif {
+  @include pa-serif;
+}
+
+.pa-link {
+  color: $pa-vermilion-deep;
+  font-size: $pa-fs-small;
+  line-height: 1.6;
+}
+
+.pa-rule {
+  height: 0;
+  border-top: 2rpx solid $pa-line;
+}
+
+.pa-rule-dashed {
+  height: 0;
+  border-top: 2rpx dashed $pa-line-strong;
+}
+
+/* 栈页进入：上滑 24rpx + 淡入 */
+@keyframes paEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pa-enter {
+  animation: paEnter 260ms ease-out both;
+}
+
+@keyframes paFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pa-fade-in {
+  animation: paFadeIn 320ms ease-out both;
+}
+
+.pa-delay-1 {
+  animation-delay: 60ms;
+}
+
+.pa-delay-2 {
+  animation-delay: 120ms;
+}
+
+.pa-delay-3 {
+  animation-delay: 180ms;
+}
+
+.pa-delay-4 {
+  animation-delay: 240ms;
+}
+
+/* 减弱动态效果：统一改为短淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .pa-enter,
+  .pa-fade-in,
+  .pa-delay-1,
+  .pa-delay-2,
+  .pa-delay-3,
+  .pa-delay-4 {
+    animation: paFadeIn 120ms linear both !important;
+    transform: none !important;
+  }
+}

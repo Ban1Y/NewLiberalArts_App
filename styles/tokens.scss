@@ -1,0 +1,110 @@
+// ============================================================
+// Paper Almanac（纸本图录）设计 Tokens
+// 所有页面 / 组件只能从这里取值；禁止在页面内私写色值
+// ============================================================
+
+// ---- 色彩 ----
+$pa-paper: #F3ECDF;          // 页面底色（暖纸）
+$pa-paper-deep: #E9DFCC;     // 下沉区块 / 空卡槽
+$pa-card: #FBF7ED;           // 卡片、票面、抽屉表面
+$pa-ink: #1D1915;            // 主文字 / 深色面 / 重要描边
+$pa-ink-2: #5A5044;          // 次级正文
+$pa-ink-3: #8A7F70;          // 眉题 / 页码 / 占位（仅 ≥22rpx）
+$pa-line: #D9CDB8;           // 常规描边 / 分隔线
+$pa-line-strong: #B9AA90;    // 强调描边 / 票根撕线
+$pa-vermilion: #B23A26;      // 品牌主色：印章 / 大标题点缀 / 选中描边
+$pa-vermilion-deep: #8E2C1B; // 主按钮底 / 按压态
+$pa-prussian: #23425C;       // 批注 / 链接 / 锁定信息
+$pa-prussian-soft: #E3EAF0;  // 信息 / 锁定浅底
+$pa-ochre: #C79A45;          // 高光 / 特别态（不用于小字）
+$pa-ochre-text: #7C5A1C;     // 赭金小字
+$pa-ochre-soft: #F4E8D2;     // 特别态浅底
+$pa-sage: #4F6F5D;           // 一致 / 完成 / 已落印
+$pa-sage-soft: #E4ECE5;      // 一致浅底
+$pa-cream: #FBF7ED;          // 深底文字
+$pa-watermark: #E6DAC3;      // 海报 / 卡片大年份水印
+$pa-vermilion-soft: #F7E5DF; // 转折浅底
+$pa-scrim: rgba(29, 25, 21, 0.42);
+
+// ---- 字体 ----
+$pa-font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+$pa-font-ui: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+$pa-font-num: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+
+// ---- 字阶（750rpx 设计稿）----
+$pa-fs-giant: 160rpx;
+$pa-fs-h1: 56rpx;
+$pa-fs-h2: 44rpx;
+$pa-fs-h3: 34rpx;
+$pa-fs-card: 30rpx;
+$pa-fs-body: 30rpx;
+$pa-fs-note: 28rpx;          // 批注正文 / 解读
+$pa-fs-small: 26rpx;
+$pa-fs-caption: 24rpx;       // 说明 / 辅助注释
+$pa-fs-micro: 22rpx;
+$pa-fs-btn: 30rpx;
+
+// ---- 间距 ----
+$pa-page-x: 32rpx;
+$pa-sp-1: 8rpx;
+$pa-sp-2: 12rpx;
+$pa-sp-3: 16rpx;
+$pa-sp-4: 24rpx;
+$pa-sp-5: 32rpx;
+$pa-sp-6: 48rpx;
+$pa-sp-7: 64rpx;
+
+// ---- 圆角 ----
+$pa-radius-tag: 6rpx;
+$pa-radius-archive: 12rpx;
+$pa-radius-btn: 12rpx;
+$pa-radius-card: 16rpx;
+$pa-radius-sheet: 28rpx;
+
+// ---- 描边 / 投影 ----
+$pa-border: 2rpx solid $pa-line;
+$pa-border-ink: 2rpx solid $pa-ink;
+$pa-border-vermilion: 2rpx solid $pa-vermilion;
+$pa-shadow-offset: 6rpx 6rpx 0 rgba(29, 25, 21, 0.12);
+$pa-shadow-offset-sm: 3rpx 3rpx 0 rgba(29, 25, 21, 0.12);
+$pa-shadow-card: 4rpx 4rpx 0 rgba(29, 25, 21, 0.08);
+$pa-shadow-offset-vermilion: 6rpx 6rpx 0 rgba(142, 44, 27, 0.22);
+$pa-shadow-vermilion-sm: 3rpx 3rpx 0 rgba(142, 44, 27, 0.2);
+$pa-shadow-vermilion-card: 4rpx 4rpx 0 rgba(142, 44, 27, 0.22);
+$pa-shadow-press: 2rpx 2rpx 0 rgba(29, 25, 21, 0.12);
+$pa-shadow-bar: 0 -6rpx 18rpx rgba(29, 25, 21, 0.08);
+
+// ---- Mixins ----
+@mixin pa-serif {
+  font-family: $pa-font-display;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+@mixin pa-eyebrow {
+  font-family: $pa-font-num;
+  font-size: $pa-fs-micro;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  color: $pa-ink-3;
+}
+
+@mixin pa-card {
+  background-color: $pa-card;
+  border: $pa-border;
+  border-radius: $pa-radius-card;
+}
+
+@mixin pa-press($shadow: $pa-shadow-offset) {
+  box-shadow: $shadow;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 160ms ease-out;
+
+  &:active {
+    transform: translate(3rpx, 3rpx);
+    box-shadow: $pa-shadow-press;
+  }
+}
+
+@mixin pa-hairline($color: $pa-line) {
+  border-top: 2rpx dashed $color;
+}

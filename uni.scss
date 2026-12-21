@@ -1,40 +1,8 @@
-/* 
-  Classical Renaissance Noir - 全局样式变量与绝对防御重置
-  基于 style-guide.md 推导
+/*
+  Paper Almanac（纸本图录）全局变量
+  - 仅放变量、mixin 与 @import（会由 uni-app 注入每个样式块）
+  - 注意：这里的 @import 必须用 @/ 别名（不能用 ./ 相对路径），
+    因为注入后是相对各自 .vue 文件解析的
+  - 全局基础类见 styles/paper.scss（在 App.vue 引入）
 */
-
-// --- 核心配色体系 ---
-$rn-bg-main: #0A0A0B;       // 页面主底色 (Deep Obsidian)
-$rn-gold: #D4AF37;          // 核心高亮/金 (Antique Gold)
-$rn-crimson: #5C1616;       // 辅助深度/红 (Deep Crimson)
-$rn-text-primary: #F5F1E8;  // 文本主色 (Parchment White)
-$rn-text-secondary: #8E8E93; // 文本次色 (Stone Grey)
-
-// --- 玻璃拟态质感 ---
-$rn-glass-bg: rgba(255, 255, 255, 0.05);
-$rn-glass-border: rgba(212, 175, 55, 0.2);
-$rn-glass-blur: 15px;
-
-// --- 间距系统 ---
-$rn-spacing-base: 8px;
-$rn-page-padding: 20px;
-
-// --- 绝对防御重置 ---
-// 强制覆盖小程序原生 page 节点以防御黑边
-page {
-  background-color: $rn-bg-main !important;
-  color: $rn-text-primary;
-  font-family: "Georgia", serif, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-// 隐藏滚动条
-::-webkit-scrollbar {
-  display: none;
-  width: 0 !important;
-  height: 0 !important;
-  -webkit-appearance: none;
-  background: transparent;
-}
+@import "@/styles/tokens.scss";
