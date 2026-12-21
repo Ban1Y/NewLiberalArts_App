@@ -1,301 +1,779 @@
 <template>
-  <view class="rn-container door-page">
-    <!-- 顶部标题与背景装饰 -->
-    <view class="door-header animate-fade-in">
-      <view class="door-id-tag">SECRET DOOR {{ doorId }}</view>
-      <view class="door-title">{{ currentDoor.title }}</view>
-      <view class="door-divider"></view>
-    </view>
+  <view class="pa-page door-page">
+    <PaperNav />
 
-    <!-- 动态场景描述区 -->
-    <view class="scene-section animate-fade-in">
-      <view class="rn-card scene-card">
-        <text class="scene-text">{{ currentDoor.scene }}</text>
+    <!-- 未解锁守卫 -->
+    <view v-if="locked" class="door-locked pa-enter">
+      <view class="locked-emblem">
+        <Seal char="门" state="ghost" :size="128" :animate="false" />
+      </view>
+      <text class="locked-eyebrow">暗门 · 尚未开启</text>
+      <text class="locked-title">{{ door ? door.title : '未知之门' }}</text>
+      <text class="locked-text">这扇门被一团雾遮着。先去城里经历对应的城事，它才会显出来。</text>
+      <view class="locked-action">
+        <PaperButton text="回到城页" type="outline" :block="false" @click="goCity" />
       </view>
     </view>
 
-    <!-- 交互表单区 -->
-    <view class="interaction-section animate-fade-in">
-      <view class="question-label">{{ currentDoor.question }}</view>
-      
-      <radio-group @change="onChoiceChange" class="choice-group">
-        <label 
-          v-for="(option, index) in currentDoor.options" 
-          :key="index"
-          class="choice-item"
-          :class="{ 'is-active': selectedChoice === option.value }"
-        >
-          <view class="choice-radio">
-            <radio :value="option.value" :checked="selectedChoice === option.value" color="#D4AF37" />
-          </view>
-          <view class="choice-content">
-            <text class="choice-text">{{ option.label }}</text>
-          </view>
-        </label>
-      </radio-group>
-    </view>
-
-    <!-- AI 占位接口预留区 -->
-    <view class="ai-placeholder animate-fade-in" v-if="showAI">
-      <view class="ai-box">
-        <text class="ai-icon">✨</text>
-        <text class="ai-text">正在同步智能专业决策建议...</text>
+    <view v-else-if="door" class="door-body pa-enter">
+      <view class="door-head">
+        <text class="door-meta">{{ eraLine }}</text>
+        <text v-if="decided" class="door-stamp-tag">已落印 · {{ decidedShort }}</text>
       </view>
+      <text class="door-title">{{ door.title }}</text>
+
+      <view class="door-plate">
+        <image
+          v-if="!imgError"
+          class="door-img"
+          :src="door.image"
+          mode="aspectFill"
+          @error="onImgError"
+        />
+        <view v-else class="plate-fallback">
+          <text class="plate-year">{{ door.era.year }}</text>
+          <text class="plate-tag">{{ door.era.tag }}</text>
+        </view>
+        <view v-if="!imgError" class="plate-label">
+          <text class="plate-label-text">{{ door.figNo }}</text>
+        </view>
+      </view>
+
+      <text class="door-scene" :class="{ 'is-clamped': sceneLong && !sceneExpanded }">{{ door.scene }}</text>
+      <view v-if="sceneLong" class="scene-toggle" @click="sceneExpanded = !sceneExpanded">
+        <text class="scene-toggle-text">{{ sceneExpanded ? '收起' : '展开全文' }}</text>
+      </view>
+
+      <!-- 未决：选择决定 -->
+      <template v-if="phase === 'choose'">
+        <view v-if="aiText" class="door-ai">
+          <TiltNote tone="prussian" label="页边批注" :text="aiText" :tilt="-1" />
+        </view>
+
+        <view class="door-divider">
+          <view class="divider-line"></view>
+          <text class="divider-text">你的决定</text>
+          <view class="divider-line"></view>
+        </view>
+
+        <view class="door-tickets">
+          <view v-for="(opt, index) in door.options" :key="opt.value" class="ticket-cell">
+            <Ticket
+              :index="stubLetters[index]"
+              :title="opt.short"
+              :desc="optionDesc(opt)"
+              :selected="selected === opt.value"
+              @select="selectOption(opt)"
+            />
+          </view>
+        </view>
+
+        <view class="door-foot-space"></view>
+
+        <view class="door-confirm-bar">
+          <PaperButton
+            :text="selected ? '落印为定 · 不可更改' : '先做出你的决定'"
+            :disabled="!selected"
+            @click="openConfirm"
+          />
+        </view>
+      </template>
+
+      <!-- 已落印：决定 + 史实回响 -->
+      <template v-else>
+        <view class="door-divider">
+          <view class="divider-line"></view>
+          <text class="divider-text">你已落印</text>
+          <view class="divider-line"></view>
+        </view>
+
+        <view class="door-decided">
+          <Seal :char="door.sealChar" :size="72" :animate="fresh" />
+          <view class="decided-info">
+            <text class="decided-short">{{ decidedShort }}</text>
+            <text class="decided-label">{{ decidedOptionLabel }}</text>
+          </view>
+        </view>
+
+        <view class="echo" :class="{ 'echo--fresh': fresh }">
+          <view class="echo-head">
+            <text class="echo-eyebrow">史实回响</text>
+            <text class="echo-fig">{{ door.archive.figNo || door.figNo }}</text>
+          </view>
+          <text class="echo-year">{{ door.era.year }}</text>
+          <text class="echo-headline">{{ door.archive.headline || door.archive.title }}</text>
+          <text class="echo-text">{{ door.archive.text }}</text>
+          <view class="echo-facts">
+            <view v-for="(fact, index) in door.archive.facts" :key="index" class="echo-fact">
+              <text class="fact-no">{{ factNo(index) }}</text>
+              <text class="fact-text">{{ fact }}</text>
+            </view>
+          </view>
+          <text class="echo-source">{{ door.archive.source }}</text>
+        </view>
+
+        <view class="door-links">
+          <view class="door-link" @click="goFolioNote">
+            <text class="door-link-text">添一句批注 →</text>
+          </view>
+          <view class="door-link" @click="goFigures">
+            <text class="door-link-text">城里的名字 →</text>
+          </view>
+        </view>
+
+        <view class="door-actions">
+          <PaperButton v-if="fresh" text="收入手记" @click="goCity" />
+          <PaperButton v-else text="回到城页" type="outline" @click="goCity" />
+        </view>
+      </template>
     </view>
 
-    <!-- 底部提交 -->
-    <view class="footer-section">
-      <button 
-        class="rn-btn-gold btn-submit" 
-        :disabled="!selectedChoice"
-        @click="confirmDecision"
-      >
-        确认最终抉择
-      </button>
-      <text class="decision-hint">抉择一旦做出，历史轨迹将无法更改。</text>
-    </view>
+    <!-- 确认落印抽屉 -->
+    <BottomSheet
+      :visible="confirmVisible"
+      eyebrow="落印为定"
+      :title="'你的决定是“' + selectedShort + '”？'"
+      @close="confirmVisible = false"
+    >
+      <view class="confirm-body">
+        <text class="confirm-text">落印之后，这一页不能涂改。它会留在你的手记里，成为回望时的一部分。</text>
+        <view class="confirm-actions">
+          <PaperButton text="再想想" type="outline" @click="confirmVisible = false" />
+          <view class="confirm-gap"></view>
+          <PaperButton text="落印为定" @click="confirmDecision" />
+        </view>
+      </view>
+    </BottomSheet>
   </view>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { ref, computed } from 'vue'
+import { onLoad, onBackPress } from '@dcloudio/uni-app'
+import { getDoorById, getDoorOption } from '../../data/doors.js'
+import { doorChoice } from '../../services/storage.js'
+import { isDoorUnlocked, isDoorDecided } from '../../services/progress.js'
+import { aiAdapter } from '../../services/ai-adapter.js'
+import { track, EVENTS } from '../../services/analytics.js'
+import { journeyState, reloadJourney, submitDoorDecision, openArchive } from '../../store/journey.js'
+import PaperNav from '../../components/PaperNav.vue'
+import PaperButton from '../../components/PaperButton.vue'
+import Ticket from '../../components/Ticket.vue'
+import TiltNote from '../../components/TiltNote.vue'
+import BottomSheet from '../../components/BottomSheet.vue'
+import Seal from '../../components/Seal.vue'
 
-const doorId = ref('A')
-const selectedChoice = ref('')
-const showAI = ref(true)
+const stubLetters = ['甲', '乙']
 
-// 暗门配置数据
-const doorConfigs = {
-  'A': {
-    title: '审判天平',
-    scene: '你站在宗教裁判所的阴影下。厚重的羊皮纸卷宗记录着你对宇宙运行轨迹的研究。主教的目光如炬，他要求你公开撤回那些关于“地球并非中心”的言论。',
-    question: '在真理与生存的边缘，你选择：',
-    options: [
-      { label: '公开辩护：真理高于生命，即便面对烈火。', value: '辩护' },
-      { label: '违心撤回：暂时的退让是为了火种的延续。', value: '撤回' }
-    ]
-  },
-  'B': {
-    title: '赞助合同',
-    scene: '美第奇家族的使者带来了丰厚的赞助。但合同中有一条隐秘的条款：你的艺术创作必须完全服务于家族的政治宣传，甚至需要修改历史真相。',
-    question: '面对权力的橄榄枝与艺术的纯粹，你选择：',
-    options: [
-      { label: '签署合同：在权力的荫蔽下完成更伟大的作品。', value: '签署' },
-      { label: '婉言拒绝：艺术不应成为权力的附庸。', value: '拒绝' }
-    ]
-  },
-  'C': {
-    title: '禁书抉择',
-    scene: '深夜的图书馆起火了。你只能带走一份被教会列为禁书的手稿。一份是解剖学的精密图谱，另一份是关于人文主义思想的哲学论述。',
-    question: '在文明的灰烬中，你决定拯救：',
-    options: [
-      { label: '科学之种：解剖学图谱（开启医学未来）。', value: '科学' },
-      { label: '思想之魂：哲学论述（唤醒人类尊严）。', value: '思想' }
-    ]
-  },
-  'D': {
-    title: '美的标准',
-    scene: '你正在创作圣母像。传统的画法要求神性与庄严，但你看到市井中母亲对孩子的眼神，充满了最真实的世俗之爱。',
-    question: '你笔下的线条将投向何方：',
-    options: [
-      { label: '神性永恒：遵循古典的比例与神圣的宁静。', value: '神性' },
-      { label: '人性真实：描绘世俗的温情与情感的流露。', value: '人性' }
-    ]
+const doorId = ref('')
+const phase = ref('choose') // choose | echo | decided
+const locked = ref(false)
+const selected = ref('')
+const decidedChoice = ref('')
+const confirmVisible = ref(false)
+const sceneExpanded = ref(false)
+const imgError = ref(false)
+const aiText = ref('')
+
+const door = computed(() => getDoorById(doorId.value) || null)
+const fresh = computed(() => phase.value === 'echo')
+const decided = computed(() => phase.value === 'echo' || phase.value === 'decided')
+const selectedOption = computed(() => getDoorOption(door.value, selected.value))
+const decidedOption = computed(() => getDoorOption(door.value, decidedChoice.value))
+const decidedShort = computed(() => (decidedOption.value ? decidedOption.value.short : decidedChoice.value))
+const decidedOptionLabel = computed(() => (decidedOption.value ? decidedOption.value.label : decidedChoice.value))
+const selectedShort = computed(() => (selectedOption.value ? selectedOption.value.short : ''))
+const eraLine = computed(() =>
+  door.value ? `${door.value.era.year} · ${door.value.era.place} / ${door.value.era.tag}` : ''
+)
+const sceneLong = computed(() => !!(door.value && door.value.scene && door.value.scene.length > 78))
+
+const haptic = () => {
+  try {
+    if (typeof uni !== 'undefined' && uni.vibrateShort) uni.vibrateShort({ fail: () => {} })
+  } catch (e) {
+    // 忽略设备能力差异
   }
 }
 
-const currentDoor = computed(() => doorConfigs[doorId.value] || doorConfigs['A'])
+const optionDesc = (opt) => {
+  if (!opt || !opt.label) return ''
+  const index = opt.label.indexOf('：')
+  return index > -1 ? opt.label.slice(index + 1) : opt.label
+}
+
+const factNo = (index) => (index + 1 < 10 ? '0' + (index + 1) : String(index + 1))
 
 onLoad((options) => {
-  if (options.id) {
-    doorId.value = options.id
+  reloadJourney()
+  const id = options && options.id
+  const target = getDoorById(id)
+  if (!target) {
+    uni.switchTab({ url: '/pages/city/city' })
+    return
   }
-  // 初始化 AI 接口占位
-  initAIChatAgent()
+  doorId.value = id
+  const state = journeyState.data
+  const existing = doorChoice(state.doors && state.doors[id])
+  if (!existing && !isDoorUnlocked(state, id)) {
+    locked.value = true
+    return
+  }
+  track(EVENTS.DOOR_OPEN, { doorId: id, era: target.era.year })
+  if (existing && isDoorDecided(state, id)) {
+    decidedChoice.value = existing
+    selected.value = existing
+    phase.value = 'decided'
+    track(EVENTS.DOOR_REVISIT, { doorId: id })
+  } else {
+    phase.value = 'choose'
+    requestAdvice()
+  }
 })
 
-const onChoiceChange = (e) => {
-  selectedChoice.value = e.detail.value
+const requestAdvice = async () => {
+  if (!aiAdapter.available()) return
+  try {
+    const tendency = journeyState.data.tendency || {}
+    const result = await aiAdapter.getAdvice({
+      doorId: doorId.value,
+      optionValue: '',
+      tendency: {
+        apprenticeType: tendency.apprenticeType || '',
+        authorityTendency: tendency.authorityTendency || '',
+        tabooTendency: tendency.tabooTendency || '',
+        aestheticTendency: tendency.aestheticTendency || ''
+      }
+    })
+    if (phase.value === 'choose') {
+      aiText.value = result && result.text ? result.text : ''
+    }
+  } catch (e) {
+    aiText.value = ''
+  }
+}
+
+const onImgError = () => {
+  imgError.value = true
+}
+
+const selectOption = (opt) => {
+  if (phase.value !== 'choose') return
+  selected.value = opt.value
+  haptic()
+}
+
+const openConfirm = () => {
+  if (!selected.value) return
+  haptic()
+  confirmVisible.value = true
 }
 
 const confirmDecision = () => {
-  uni.vibrateShort()
-  
-  // 读取并更新缓存
-  const doorsData = uni.getStorageSync('doors_data') || {}
-  doorsData[doorId.value] = selectedChoice.value
-  uni.setStorageSync('doors_data', doorsData)
-  
-  // 4 选 2 逻辑判断
-  const completedCount = Object.keys(doorsData).length
-  
-  uni.showLoading({ title: '记录历史抉择...' })
-  
-  setTimeout(() => {
-    uni.hideLoading()
-    if (completedCount >= 2) {
-      uni.navigateTo({ url: '/pages/review/review' })
-    } else {
-      uni.navigateTo({ url: '/pages/workshop/workshop' })
-    }
-  }, 1000)
+  if (!selected.value || phase.value !== 'choose') return
+  confirmVisible.value = false
+  haptic()
+  const result = submitDoorDecision(doorId.value, selected.value)
+  if (!result.ok) {
+    uni.showToast({
+      title: result.reason === 'decided' ? '这一页已经落印' : '这扇门尚未开启',
+      icon: 'none'
+    })
+    return
+  }
+  decidedChoice.value = selected.value
+  phase.value = 'echo'
+  openArchive(doorId.value)
+  track(EVENTS.DOOR_DECIDED, {
+    doorId: doorId.value,
+    choice: selected.value,
+    count: result.count,
+    canReview: result.canReview
+  })
+  try {
+    if (uni.pageScrollTo) uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+  } catch (e) {
+    // 忽略滚动异常
+  }
 }
 
-// [智能专业预留接口]
-const initAIChatAgent = async () => {
-  console.log('AI Agent 占位函数：正在为暗门', doorId.value, '初始化上下文')
-  // 模拟异步加载
-  setTimeout(() => {
-    // 未来在这里接入智能专业提供的接口
-  }, 1500)
+onBackPress(() => {
+  if (phase.value === 'echo') {
+    goCity()
+    return true
+  }
+  return false
+})
+
+const goCity = () => {
+  uni.switchTab({ url: '/pages/city/city' })
+}
+
+const goFolioNote = () => {
+  if (!doorId.value) return
+  uni.navigateTo({ url: `/pages/folio/folio?targetType=door&targetId=${doorId.value}` })
+}
+
+const goFigures = () => {
+  uni.navigateTo({ url: '/pages/figures/figures' })
 }
 </script>
 
 <style lang="scss" scoped>
 .door-page {
-  padding-bottom: 40px;
+  padding-bottom: 72rpx;
 }
 
-.door-header {
-  margin-top: 40px;
+.door-body {
+  padding: 8rpx 32rpx 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.door-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.door-meta {
+  @include pa-eyebrow;
+  color: $pa-vermilion-deep;
+}
+
+.door-stamp-tag {
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: $pa-sage;
+  border: 2rpx solid $pa-sage;
+  border-radius: $pa-radius-tag;
+  padding: 4rpx 12rpx;
+  background-color: $pa-sage-soft;
+}
+
+.door-title {
+  margin-top: 10rpx;
+  @include pa-serif;
+  font-size: $pa-fs-h1;
+  line-height: 1.25;
+  color: $pa-ink;
+}
+
+.door-plate {
+  position: relative;
+  margin-top: 28rpx;
+  height: 380rpx;
+  border: 2rpx solid $pa-ink;
+  border-radius: $pa-radius-card;
+  overflow: hidden;
+  background-color: $pa-paper-deep;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 10rpx;
+    top: 10rpx;
+    right: 10rpx;
+    bottom: 10rpx;
+    border: 2rpx solid rgba(251, 247, 237, 0.35);
+    border-radius: 6rpx;
+    pointer-events: none;
+  }
+}
+
+.plate-label {
+  position: absolute;
+  left: 22rpx;
+  top: 22rpx;
+  z-index: 2;
+  padding: 4rpx 12rpx;
+  background-color: rgba(20, 17, 14, 0.62);
+  border-radius: $pa-radius-tag;
+}
+
+.plate-label-text {
+  display: block;
+  font-family: $pa-font-num;
+  font-size: $pa-fs-micro;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  color: $pa-cream;
+}
+
+.door-img {
+  width: 100%;
+  height: 100%;
+}
+
+.plate-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.plate-year {
+  font-family: $pa-font-display;
+  font-weight: 600;
+  font-size: 128rpx;
+  line-height: 1;
+  color: $pa-line-strong;
+}
+
+.plate-tag {
+  margin-top: 12rpx;
+  font-size: $pa-fs-caption;
+  color: $pa-ink-3;
+  letter-spacing: 0.12em;
+}
+
+.door-scene {
+  margin-top: 28rpx;
+  font-size: $pa-fs-body;
+  line-height: 1.85;
+  color: $pa-ink;
+
+  &.is-clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+}
+
+.scene-toggle {
+  min-height: 88rpx;
+  padding: 0 24rpx 0 0;
+  margin-top: -12rpx;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+}
+
+.scene-toggle-text {
+  font-size: $pa-fs-small;
+  color: $pa-vermilion-deep;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-color: $pa-line-strong;
+}
+
+.door-ai {
+  margin-top: 28rpx;
+}
+
+.door-divider {
+  margin-top: 40rpx;
+  display: flex;
+  align-items: center;
+}
+
+.divider-line {
+  flex: 1;
+  height: 0;
+  border-top: 2rpx solid $pa-line;
+}
+
+.divider-text {
+  margin: 0 20rpx;
+  @include pa-eyebrow;
+  color: $pa-ink-3;
+}
+
+.door-tickets {
+  margin-top: 24rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-cell {
+  margin-bottom: 20rpx;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.door-foot-space {
+  height: 200rpx;
+}
+
+.door-confirm-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 26rpx 32rpx 20rpx;
+  padding-bottom: 20rpx;
+  padding-bottom: calc(20rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  background-color: $pa-paper;
+  background-image: url('/static/images/paper-grain.png');
+  background-size: 128px 128px;
+  border-top: 2rpx solid $pa-ink;
+  box-shadow: $pa-shadow-bar;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8rpx;
+    height: 8rpx;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      $pa-line-strong 0,
+      $pa-line-strong 2rpx,
+      transparent 2rpx,
+      transparent 12rpx
+    );
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+/* 已落印 */
+.door-decided {
+  margin-top: 24rpx;
+  display: flex;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  background-color: $pa-card;
+  border: 2rpx solid $pa-line;
+  border-radius: $pa-radius-card;
+}
+
+.decided-info {
+  margin-left: 20rpx;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.decided-short {
+  @include pa-serif;
+  font-size: 34rpx;
+  line-height: 1.35;
+  color: $pa-ink;
+}
+
+.decided-label {
+  margin-top: 4rpx;
+  font-size: $pa-fs-caption;
+  line-height: 1.6;
+  color: $pa-ink-2;
+}
+
+.echo {
+  margin-top: 40rpx;
+  padding: 32rpx 28rpx 30rpx;
+  background-color: $pa-card;
+  border: 2rpx solid $pa-ink;
+  border-radius: $pa-radius-card;
+  box-shadow: $pa-shadow-offset-sm;
+
+  &.echo--fresh {
+    animation: echoReveal 380ms ease-out both;
+  }
+}
+
+.echo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.echo-eyebrow {
+  @include pa-eyebrow;
+  color: $pa-vermilion-deep;
+  font-size: 24rpx;
+}
+
+.echo-fig {
+  font-family: $pa-font-num;
+  font-size: 22rpx;
+  letter-spacing: 0.1em;
+  color: $pa-ink-3;
+}
+
+.echo-year {
+  margin-top: 12rpx;
+  display: block;
+  font-family: $pa-font-display;
+  font-weight: 600;
+  font-size: 128rpx;
+  line-height: 1;
+  color: $pa-vermilion;
+  letter-spacing: 0.01em;
+}
+
+.echo-headline {
+  margin-top: 8rpx;
+  display: block;
+  @include pa-serif;
+  font-size: $pa-fs-h3;
+  line-height: 1.4;
+  color: $pa-ink;
+}
+
+.echo-text {
+  margin-top: 20rpx;
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.85;
+  color: $pa-ink;
+}
+
+.echo-facts {
+  margin-top: 24rpx;
+  padding-top: 8rpx;
+  border-top: 2rpx dashed $pa-line-strong;
+}
+
+.echo-fact {
+  display: flex;
+  align-items: flex-start;
+  padding: 16rpx 0;
+  border-bottom: 2rpx dashed $pa-line;
+}
+
+.fact-no {
+  width: 52rpx;
+  flex-shrink: 0;
+  font-family: $pa-font-num;
+  font-size: 22rpx;
+  line-height: 1.9;
+  letter-spacing: 0.06em;
+  color: $pa-vermilion-deep;
+}
+
+.fact-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 26rpx;
+  line-height: 1.75;
+  color: $pa-ink-2;
+}
+
+.echo-source {
+  margin-top: 18rpx;
+  display: block;
+  padding-left: 16rpx;
+  border-left: 4rpx solid $pa-line-strong;
+  font-size: $pa-fs-micro;
+  line-height: 1.7;
+  color: $pa-ink-3;
+}
+
+.door-links {
+  margin-top: 24rpx;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.door-link {
+  min-height: 88rpx;
+  padding-right: 32rpx;
+  display: flex;
+  align-items: center;
+
+  &:last-child {
+    padding-right: 0;
+  }
+}
+
+.door-link-text {
+  font-size: $pa-fs-caption;
+  line-height: 1.5;
+  color: $pa-vermilion-deep;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-color: $pa-line-strong;
+}
+
+.door-actions {
+  margin-top: 24rpx;
+}
+
+/* 锁定守卫 */
+.door-locked {
+  padding: 96rpx 48rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  
-  .door-id-tag {
-    font-size: 10px;
-    color: $rn-gold;
-    letter-spacing: 0.2em;
-    opacity: 0.7;
+}
+
+.locked-emblem {
+  margin-bottom: 28rpx;
+}
+
+.locked-eyebrow {
+  @include pa-eyebrow;
+  color: $pa-vermilion-deep;
+}
+
+.locked-title {
+  margin-top: 16rpx;
+  @include pa-serif;
+  font-size: $pa-fs-h2;
+  line-height: 1.3;
+  color: $pa-ink;
+}
+
+.locked-text {
+  margin-top: 20rpx;
+  font-size: $pa-fs-note;
+  line-height: 1.85;
+  color: $pa-ink-2;
+}
+
+.locked-action {
+  margin-top: 48rpx;
+}
+
+/* 确认抽屉 */
+.confirm-body {
+  padding-bottom: 8rpx;
+}
+
+.confirm-text {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.85;
+  color: $pa-ink;
+}
+
+.confirm-actions {
+  margin-top: 36rpx;
+  display: flex;
+  align-items: center;
+}
+
+.confirm-gap {
+  width: 20rpx;
+  flex-shrink: 0;
+}
+
+@keyframes echoReveal {
+  from {
+    opacity: 0;
+    transform: translateY(28rpx);
   }
-  
-  .door-title {
-    font-size: 32px;
-    font-weight: 700;
-    color: $rn-text-primary;
-    margin: 12px 0;
-    letter-spacing: 0.1em;
-  }
-  
-  .door-divider {
-    width: 60px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, $rn-gold, transparent);
-    margin: 0 auto;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.scene-section {
-  margin: 30px 0;
-  
-  .scene-card {
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.02);
-    border-left: 3px solid $rn-gold;
-    
-    .scene-text {
-      font-size: 15px;
-      line-height: 1.8;
-      color: $rn-text-primary;
-      opacity: 0.9;
-      font-style: italic;
-    }
-  }
-}
-
-.interaction-section {
-  margin-bottom: 40px;
-  
-  .question-label {
-    font-size: 14px;
-    color: $rn-gold;
-    margin-bottom: 20px;
-    font-weight: 600;
-  }
-  
-  .choice-group {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  
-  .choice-item {
-    display: flex;
-    align-items: center;
-    padding: 20px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    
-    &.is-active {
-      background: rgba(212, 175, 55, 0.1);
-      border-color: rgba(212, 175, 55, 0.5);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-    }
-    
-    .choice-radio {
-      margin-right: 12px;
-      transform: scale(0.9);
-    }
-    
-    .choice-text {
-      font-size: 15px;
-      color: $rn-text-primary;
-      line-height: 1.4;
-    }
-  }
-}
-
-.ai-placeholder {
-  margin-bottom: 40px;
-  
-  .ai-box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background: rgba(212, 175, 55, 0.05);
-    border: 1px dashed rgba(212, 175, 55, 0.3);
-    border-radius: 4px;
-    
-    .ai-icon {
-      font-size: 16px;
-      margin-right: 8px;
-    }
-    
-    .ai-text {
-      font-size: 12px;
-      color: $rn-gold;
-      opacity: 0.8;
-    }
-  }
-}
-
-.footer-section {
-  .btn-submit {
-    width: 100%;
-    font-weight: bold;
-    height: 50px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    
-    &[disabled] {
-      opacity: 0.3;
-      background: transparent;
-      border-color: rgba(255, 255, 255, 0.1);
-      color: rgba(255, 255, 255, 0.3);
-    }
-  }
-  
-  .decision-hint {
-    display: block;
-    text-align: center;
-    font-size: 10px;
-    color: $rn-text-secondary;
-    margin-top: 16px;
-    opacity: 0.6;
-    letter-spacing: 0.05em;
+@media (prefers-reduced-motion: reduce) {
+  .echo.echo--fresh {
+    animation: paFadeIn 120ms linear both;
   }
 }
 </style>
