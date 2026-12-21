@@ -77,6 +77,32 @@
 
 ---
 
+## 页面截图
+
+> 以下截图为 390×844 手机尺寸，按体验顺序编号 01–15。
+
+| 序幕 · 开场 | 序幕 · 选定工具 | 城页 · 初始 |
+| :---: | :---: | :---: |
+| <img src="screenshots/01-onboarding-empty.png" width="240" /> | <img src="screenshots/02-onboarding-picked.png" width="240" /> | <img src="screenshots/03-city-fresh.png" width="240" /> |
+
+| 城事 · 选择回应 | 城事 · 落印结果 | 暗门 · 等待选择 |
+| :---: | :---: | :---: |
+| <img src="screenshots/04-encounter-select.png" width="240" /> | <img src="screenshots/05-encounter-outcome.png" width="240" /> | <img src="screenshots/06-door-choose.png" width="240" /> |
+
+| 暗门 · 已选 | 暗门 · 确认抽屉 | 暗门 · 史实回响 |
+| :---: | :---: | :---: |
+| <img src="screenshots/07-door-selected.png" width="240" /> | <img src="screenshots/08-door-confirm-sheet.png" width="240" /> | <img src="screenshots/09-door-echo.png" width="240" /> |
+
+| 城页 · 四门全开 | 回望 | 结业手记 |
+| :---: | :---: | :---: |
+| <img src="screenshots/10-city-full.png" width="240" /> | <img src="screenshots/11-review.png" width="240" /> | <img src="screenshots/12-summary.png" width="240" /> |
+
+| 结业手记 · 海报预览 | 手记 | 手记 · 档案抽屉 |
+| :---: | :---: | :---: |
+| <img src="screenshots/13-summary-preview.png" width="240" /> | <img src="screenshots/14-journal.png" width="240" /> | <img src="screenshots/15-journal-sheet.png" width="240" /> |
+
+---
+
 ## 目录结构
 
 ```
@@ -237,26 +263,6 @@ python -m http.server 5178 --bind 127.0.0.1 --directory unpackage/dist/dev/h5
 ```bash
 node tests/verify.mjs
 ```
-
-### 已完成的验证
-
-- **纯逻辑断言**：`tests/verify.mjs` 共 **807 条断言**，覆盖内容数据完整性（暗门 / 城事 / 倾向解读 / 6 地点 / 20 词条 / 出处 / 8 人物 / 14 年表）、4 门 × 8 倾向 × 2 选项共 32 组判定、特殊规则、`analyze` 统计、徽章墙、后日谈生成、存储 v4、v1/v2/v3 → v4 迁移与 v4 清洗、解锁/回望/结业守卫、埋点上限与扩展事件、canvas 主海报与回信海报绘制、工程基线扫描（无 `$rn-`/旧类名/emoji 图标/问卷文案/写死色值、旧页面已删、14 个路由与文件一致）。**页面美化与扩展后全部通过**。
-- **编译检查**：以 HBuilderX 内置 `@vue/compiler-sfc` + `sass` 校验全部 **27 个 `.vue`**（14 页 + 12 组件 + `App.vue`）模板、脚本与 SCSS，全部通过。
-- **H5 端到端走查**（美化前基线，无头 Edge，390×844）：27 步全通过、无控制台异常、无横向溢出。覆盖 序幕 → 城的城事 → 落印 → 三则城事与四扇暗门任意顺序完成 → 回望 → 档案抽屉 → 结业手记 → H5 海报保存预览 → 手记筛选/抽屉 → 我的徽章/说明 → 暗门锁定页 → 回望深链守卫 → 结业守卫。**美化与扩展后的视觉、交互与新增页面需重新走查一遍**（见待办）。
-
-### 待在目标平台验证
-
-- 微信开发者工具 / 真机：相册授权与保存（`scope.writePhotosAlbum`，含回信海报）、`canvas-id` 导出（`posterCanvas` / `epilogueCanvas`）、`movable-view` 拖拽与陀螺仪（`uni.startGyroscope`）、`onBackPress` 返回拦截、`open-type="share"` 分享、`textarea` 键盘与抽屉滚动的遮挡情况。
-- 视觉与交互回归：375×812 与 390×844 下重点确认结业海报 750×1125 同构缩放、回信信纸版式、吸顶导航、纸纹撕线底栏、图版双框 / 编号签、舆图热点与标签是否重叠、时间线卡片宽度、水印是否遮挡文字。
-- 扩展页功能回归：舆图落印持久化、词条已读计数、手札增删改与「结业引语」覆盖海报/预览、人物/时间线抽屉跳转、后日谈守卫（未结业不可读信）。
-- 历史文案与「时代坐标」需历史教师审核（新增地点、词条、人物、年表与回信文本）。
-- 真机字体：当前依赖系统宋体栈（未内嵌子集字体），Android 缺宋体时标题气质会减弱。
-
----
-
-## 相关文档
-
-- [视觉与交互规范基线](style-guide.md)：现行 Paper Almanac 的 tokens、字阶、间距、阴影、组件、动效与资源规范；已同步 2026-12 美化升级的新增 tokens、88rpx 热区、图版装裱与海报同构缩放规范。
 
 ## 技术说明
 
