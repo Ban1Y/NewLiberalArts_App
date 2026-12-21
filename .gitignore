@@ -6,3 +6,5 @@ tasks.md
 研发需求文档.txt
 
 unpackage/
+# 本地工作目录（截图、浏览器缓存等）
+.workbuddy/
