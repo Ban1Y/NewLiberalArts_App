@@ -1,53 +1,121 @@
 {
 	"pages": [
 		{
-			"path": "pages/index/index",
+			"path": "pages/city/city",
 			"style": {
-				"navigationBarTitleText": "开启研学",
-				"navigationStyle": "custom"
+				"navigationBarTitleText": "佛罗伦萨手记"
 			}
 		},
 		{
-			"path": "pages/test/test",
+			"path": "pages/journal/journal",
 			"style": {
-				"navigationBarTitleText": "学徒性格测试"
+				"navigationBarTitleText": "手记"
 			}
 		},
 		{
-			"path": "pages/workshop/workshop",
+			"path": "pages/me/me",
 			"style": {
-				"navigationBarTitleText": "达芬奇工坊 VR"
+				"navigationBarTitleText": "我的"
+			}
+		},
+		{
+			"path": "pages/onboarding/onboarding",
+			"style": {
+				"navigationBarTitleText": "序幕"
+			}
+		},
+		{
+			"path": "pages/encounter/encounter",
+			"style": {
+				"navigationBarTitleText": "城事"
 			}
 		},
 		{
 			"path": "pages/door/door",
 			"style": {
-				"navigationBarTitleText": "命运暗门"
+				"navigationBarTitleText": "暗门"
 			}
 		},
 		{
 			"path": "pages/review/review",
 			"style": {
-				"navigationBarTitleText": "历史复盘"
+				"navigationBarTitleText": "回望"
 			}
 		},
 		{
 			"path": "pages/summary/summary",
 			"style": {
-				"navigationBarTitleText": "研学成就卡"
+				"navigationBarTitleText": "结业手记"
+			}
+		},
+		{
+			"path": "pages/map/map",
+			"style": {
+				"navigationBarTitleText": "佛罗伦萨舆图"
+			}
+		},
+		{
+			"path": "pages/library/library",
+			"style": {
+				"navigationBarTitleText": "史料词条馆"
+			}
+		},
+		{
+			"path": "pages/folio/folio",
+			"style": {
+				"navigationBarTitleText": "学徒手札"
+			}
+		},
+		{
+			"path": "pages/figures/figures",
+			"style": {
+				"navigationBarTitleText": "城里的名字"
+			}
+		},
+		{
+			"path": "pages/chronology/chronology",
+			"style": {
+				"navigationBarTitleText": "1504 前后"
+			}
+		},
+		{
+			"path": "pages/epilogue/epilogue",
+			"style": {
+				"navigationBarTitleText": "师傅的回信"
 			}
 		}
 	],
-	"subPackages": [],
 	"globalStyle": {
-		"navigationBarTextStyle": "white",
-		"navigationBarTitleText": "西方文明史研学",
-		"navigationBarBackgroundColor": "#0A0A0B",
-		"backgroundColor": "#0A0A0B"
+		"navigationStyle": "custom",
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "佛罗伦萨手记",
+		"navigationBarBackgroundColor": "#F3ECDF",
+		"backgroundColor": "#F3ECDF"
 	},
-	"condition": {
-		"current": 0,
-		"list": []
-	},
-	"_commented_pages": []
+	"tabBar": {
+		"color": "#8A7F70",
+		"selectedColor": "#B23A26",
+		"backgroundColor": "#F3ECDF",
+		"borderStyle": "white",
+		"list": [
+			{
+				"pagePath": "pages/city/city",
+				"text": "城",
+				"iconPath": "static/tabbar/city.png",
+				"selectedIconPath": "static/tabbar/city-active.png"
+			},
+			{
+				"pagePath": "pages/journal/journal",
+				"text": "手记",
+				"iconPath": "static/tabbar/journal.png",
+				"selectedIconPath": "static/tabbar/journal-active.png"
+			},
+			{
+				"pagePath": "pages/me/me",
+				"text": "我的",
+				"iconPath": "static/tabbar/me.png",
+				"selectedIconPath": "static/tabbar/me-active.png"
+			}
+		]
+	}
 }
